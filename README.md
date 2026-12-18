@@ -109,6 +109,10 @@ GITLAB_HOST=<โฮสต์ GitLab> python3 upload.py <group/project> <โฟ�
 - `example/demo` ตัวอย่างที่ `make test` ใช้
 - `mr-template.md` แม่แบบคำอธิบาย MR
 
+## ที่มา
+
+แนวคิดวาดกรอบมีเลขลงบนภาพหน้าจอมาจาก [screen-draw](https://github.com/thitinan147/screen-draw) ของ thitinan147 เครื่องมือนี้นำส่วนวาด (`marker/Ink.swift`) มาใช้ แล้วเพิ่มการถ่ายหน้าจอสองฝั่งด้วย Playwright การต่อภาพ before/after และการอัปโหลดขึ้น GitLab
+
 ## สัญญาอนุญาต
 
 MIT ดูไฟล์ `LICENSE`
