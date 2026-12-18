@@ -63,6 +63,21 @@ GITLAB_HOST=<โฮสต์ GitLab> python3 upload.py <group/project> <โฟ�
 
 คำสั่งจะพิมพ์ Markdown ของแต่ละรูปให้นำไปใส่ใน MR ไฟล์จะขึ้นไปอยู่บน GitLab ทันที แต่ข้อความใน MR ยังไม่เปลี่ยน
 
+## แม่แบบคำอธิบาย MR
+
+`mr-template.md` คือแม่แบบคำอธิบาย MR ทั้งใบ หัวข้อเป็นภาษาอังกฤษ เนื้อหาเป็นภาษาไทย คัดลอกไปใช้ทั้งไฟล์ หรือใส่ไว้ที่ `.gitlab/merge_request_templates/Default.md` ของ repo เพื่อให้ GitLab เติมให้ตอนเปิด MR
+
+ภาพจากเครื่องมือนี้อยู่ในหัวข้อ `## Before / after` ใต้รูปให้เขียนทุกจุดที่มีเลข เพื่อให้อ่านเข้าใจได้โดยไม่ต้องดูรูป เช่น
+
+```markdown
+### 1. หน้าจัดการอะไหล่
+
+![1-button](/uploads/<รหัส>/1-button.png)
+
+1. ก่อน: ปุ่มชื่อ "เลือกจากคลัง" หลัง: ปุ่มชื่อ "เบิกอะไหล่"
+2. ก่อน: ไม่มี หลัง: มีข้อความ "เลือกได้เฉพาะอะไหล่ที่มีของ" ใต้ปุ่ม
+```
+
 ## ใช้เฉพาะส่วนวาด
 
 ถ้ามี screenshot 2x อยู่แล้ว ใส่ `<ชื่อ>-main.png`, `<ชื่อ>-branch.png`, `boxes.json` และ `shots.json` แล้วรัน `make compose DIR=<โฟลเดอร์>` ดูรูปแบบ JSON จากไฟล์ที่ `make test` สร้างใน `example/demo`
@@ -74,6 +89,7 @@ GITLAB_HOST=<โฮสต์ GitLab> python3 upload.py <group/project> <โฟ�
 - `upload.py` อัปโหลดภาพขึ้น GitLab ผ่าน `glab`
 - `marker/` โปรแกรมวาดกรอบ (Swift) คอมไพล์เองตอนรันครั้งแรก
 - `example/demo` ตัวอย่างที่ `make test` ใช้
+- `mr-template.md` แม่แบบคำอธิบาย MR
 
 ## สัญญาอนุญาต
 
