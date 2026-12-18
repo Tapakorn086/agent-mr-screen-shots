@@ -2,16 +2,29 @@
 
 ถ่ายหน้าจอของ `main` กับ branch วาดกรอบมีเลข แล้วต่อเป็นภาพ before/after ภาพเดียว
 
-ใช้ได้บน macOS เท่านั้น ต้องมี Node 20 ขึ้นไป, pnpm, `swiftc` (Xcode Command Line Tools) และ Python ที่มี Pillow
+![ภาพตัวอย่าง: ซ้ายคือ main ขวาคือ branch มีกรอบแดงพร้อมเลขที่จุดที่เปลี่ยน](docs/example.png)
+
+ภาพนี้ได้จาก `make test`
+
+## สิ่งที่ต้องมี
+
+ใช้ได้บน macOS เท่านั้น
+
+- Node 20 ขึ้นไป และ pnpm
+- `swiftc` (มากับ Xcode Command Line Tools)
+- Python 3 ที่มี Pillow (`pip install pillow`)
+- `glab` เฉพาะเมื่อจะอัปโหลดภาพขึ้น GitLab
 
 ## เริ่มใช้
 
 ```bash
+git clone https://github.com/Tapakorn086/agent-mr-screen-shots.git
+cd agent-mr-screen-shots
 make setup
 make test
 ```
 
-`make test` ทำภาพตัวอย่างจาก `example/demo` ให้ตั้งแต่ต้นจนจบ โดยไม่ต้องเปิดระบบ
+`make setup` ติดตั้ง Playwright กับ Chromium ส่วน `make test` ทำภาพตัวอย่างจาก `example/demo` ให้ตั้งแต่ต้นจนจบ โดยไม่ต้องเปิดระบบ ภาพอยู่ใน `example/demo/out`
 
 ## ทำภาพของ MR
 
@@ -59,4 +72,11 @@ GITLAB_HOST=<โฮสต์ GitLab> python3 upload.py <group/project> <โฟ�
 - `capture.mjs` ถ่ายหน้าจอและจดตำแหน่งกรอบ
 - `compose.py` วาดกรอบ ตัด และต่อภาพ
 - `upload.py` อัปโหลดภาพขึ้น GitLab ผ่าน `glab`
-- `marker/` โปรแกรมวาดกรอบ: `Ink.swift` คัดลอกจาก `git@github.com:thitinan147/screen-draw.git` commit `9091bc7` (MIT ดู `marker/LICENSE-screen-draw`)
+- `marker/` โปรแกรมวาดกรอบ (Swift) คอมไพล์เองตอนรันครั้งแรก
+- `example/demo` ตัวอย่างที่ `make test` ใช้
+
+## สัญญาอนุญาต
+
+MIT ดูไฟล์ `LICENSE`
+
+`marker/Ink.swift` คัดลอกจาก [thitinan147/screen-draw](https://github.com/thitinan147/screen-draw) commit `9091bc7` ซึ่งใช้สัญญา MIT เช่นกัน ข้อความสัญญาของต้นทางอยู่ที่ `marker/LICENSE-screen-draw`
