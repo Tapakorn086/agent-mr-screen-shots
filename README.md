@@ -1,6 +1,24 @@
-# ภาพ before/after สำหรับ MR
+# 📸 MR Screenshots
 
-ถ่ายหน้าจอของ `main` กับ branch วาดกรอบมีเลข แล้วต่อเป็นภาพ before/after ภาพเดียว
+<div align="center">
+
+<img src="icon.png" alt="MR Screenshots Icon" width="120" height="120" style="border-radius: 24px;" />
+
+### ถ่ายหน้าจอของ `main` กับ branch วาดกรอบมีเลข แล้วต่อเป็นภาพ before/after ภาพเดียว
+
+[![macOS](https://img.shields.io/badge/macOS-Only-000000?style=for-the-badge&logo=apple&logoColor=white)](#สิ่งที่ต้องมี)
+[![Playwright](https://img.shields.io/badge/Playwright-Automated-2EAD33?style=for-the-badge&logo=playwright&logoColor=white)](#เริ่มใช้)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
+
+<br/>
+
+<img src="cover.png" alt="MR Screenshots Cover" width="100%" />
+
+</div>
+
+---
+
+## ตัวอย่างผลลัพธ์
 
 ![ภาพตัวอย่าง: ซ้ายคือ main ขวาคือ branch มีกรอบแดงพร้อมเลขที่จุดที่เปลี่ยน](docs/example.png)
 
