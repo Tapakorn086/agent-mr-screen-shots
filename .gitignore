@@ -1,0 +1,8 @@
+node_modules/
+marker/mark
+__pycache__/
+example/demo/*.png
+example/demo/boxes.json
+example/demo/shots.json
+example/demo/out/
+.DS_Store
