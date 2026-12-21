@@ -6,7 +6,7 @@
 
 ### ถ่ายหน้าจอของ `main` กับ branch วาดกรอบมีเลข แล้วต่อเป็นภาพ before/after ภาพเดียว
 
-[![macOS](https://img.shields.io/badge/macOS-Only-000000?style=for-the-badge&logo=apple&logoColor=white)](#สิ่งที่ต้องมี)
+[![macOS and Linux](https://img.shields.io/badge/macOS%20%7C%20Linux-000000?style=for-the-badge&logo=linux&logoColor=white)](#สิ่งที่ต้องมี)
 [![Playwright](https://img.shields.io/badge/Playwright-Automated-2EAD33?style=for-the-badge&logo=playwright&logoColor=white)](#เริ่มใช้)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 
@@ -26,10 +26,9 @@
 
 ## สิ่งที่ต้องมี
 
-ใช้ได้บน macOS เท่านั้น
+ใช้ได้บน macOS และ Linux (รวมถึงใน GitLab CI ดู `.gitlab-ci.example.yml`)
 
 - Node 20 ขึ้นไป และ pnpm
-- `swiftc` (มากับ Xcode Command Line Tools)
 - Python 3 ที่มี Pillow (`pip install pillow`)
 - `glab` เฉพาะเมื่อจะอัปโหลดภาพขึ้น GitLab
 
@@ -99,6 +98,14 @@ GITLAB_HOST=<โฮสต์ GitLab> python3 upload.py <group/project> <โฟ�
 2. ก่อน: ไม่มี หลัง: มีข้อความ "เลือกได้เฉพาะอะไหล่ที่มีของ" ใต้ปุ่ม
 ```
 
+### เขียนคำอธิบาย MR ให้เลย
+
+```bash
+GITLAB_HOST=<โฮสต์ GitLab> python3 upload.py --md <group/project> <โฟลเดอร์>
+```
+
+คำสั่งนี้อัปโหลดภาพทุกภาพใน `<โฟลเดอร์>/out` แล้วเขียนไฟล์ `<โฟลเดอร์>/mr.md` จาก `mr-template.md` โดยส่วน Before / after จะมีหัวข้อและภาพครบทุก shot และมีบรรทัด `N. ก่อน: ... หลัง: ...` ครบทุกเลขกรอบ ถ้า mark มี `note` จะใช้ข้อความนั้นแทน ถ้าอัปโหลดภาพไหนไม่ผ่าน จะไม่เขียนไฟล์
+
 ## ใช้เฉพาะส่วนวาด
 
 ถ้ามี screenshot 2x อยู่แล้ว ใส่ `<ชื่อ>-main.png`, `<ชื่อ>-branch.png`, `boxes.json` และ `shots.json` แล้วรัน `make compose DIR=<โฟลเดอร์>` ดูรูปแบบ JSON จากไฟล์ที่ `make test` สร้างใน `example/demo`
@@ -108,23 +115,13 @@ GITLAB_HOST=<โฮสต์ GitLab> python3 upload.py <group/project> <โฟ�
 - `capture.mjs` ถ่ายหน้าจอและจดตำแหน่งกรอบ
 - `compose.py` วาดกรอบ ตัด และต่อภาพ
 - `upload.py` อัปโหลดภาพขึ้น GitLab ผ่าน `glab`
-- `marker/` โปรแกรมวาดกรอบ (Swift) คอมไพล์เองตอนรันครั้งแรก
 - `example/demo` ตัวอย่างที่ `make test` ใช้
 - `mr-template.md` แม่แบบคำอธิบาย MR
 
 ## ที่มา
 
-แนวคิดวาดกรอบมีเลขลงบนภาพหน้าจอมาจาก [screen-draw](https://github.com/thitinan147/screen-draw) ของ thitinan147 เครื่องมือนี้นำส่วนวาด (`marker/Ink.swift`) มาใช้ แล้วเพิ่มการถ่ายหน้าจอสองฝั่งด้วย Playwright การต่อภาพ before/after และการอัปโหลดขึ้น GitLab
+แนวคิดวาดกรอบมีเลขลงบนภาพหน้าจอมาจาก [screen-draw](https://github.com/thitinan147/screen-draw) ของ thitinan147 รุ่นแรกของเครื่องมือนี้ใช้ส่วนวาด `Ink.swift` ของ screen-draw (commit `9091bc7`, MIT) ตอนนี้วาดด้วย Pillow ใน `compose.py` ตามแบบเดิม แล้วเพิ่มการถ่ายหน้าจอสองฝั่งด้วย Playwright การต่อภาพ before/after และการอัปโหลดขึ้น GitLab
 
 ## สัญญาอนุญาต
 
 MIT ดูไฟล์ `LICENSE`
-
-`marker/Ink.swift` คัดลอกจาก [thitinan147/screen-draw](https://github.com/thitinan147/screen-draw) commit `9091bc7` ซึ่งใช้สัญญา MIT เช่นกัน ข้อความสัญญาของต้นทางอยู่ที่ `marker/LICENSE-screen-draw`
-### เขียนคำอธิบาย MR ให้เลย
-
-```bash
-GITLAB_HOST=<โฮสต์ GitLab> python3 upload.py --md <group/project> <โฟลเดอร์>
-```
-
-คำสั่งนี้อัปโหลดภาพทุกภาพใน `<โฟลเดอร์>/out` แล้วเขียนไฟล์ `<โฟลเดอร์>/mr.md` จาก `mr-template.md` โดยส่วน Before / after จะมีหัวข้อและภาพครบทุก shot และมีบรรทัด `N. ก่อน: ... หลัง: ...` ครบทุกเลขกรอบ ถ้า mark มี `note` จะใช้ข้อความนั้นแทน ถ้าอัปโหลดภาพไหนไม่ผ่าน จะไม่เขียนไฟล์
