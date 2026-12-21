@@ -15,6 +15,6 @@ compose:
 	python3 compose.py "$(DIR)" $(ONLY)
 
 test: ## unit tests, then the demo from start to end
-	python3 -m unittest -q test_compose
+	python3 -m unittest -q test_compose test_upload
 	node --test
 	$(MAKE) shots DIR=example/demo

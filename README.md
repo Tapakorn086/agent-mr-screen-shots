@@ -120,3 +120,10 @@ GITLAB_HOST=<โฮสต์ GitLab> python3 upload.py <group/project> <โฟ�
 MIT ดูไฟล์ `LICENSE`
 
 `marker/Ink.swift` คัดลอกจาก [thitinan147/screen-draw](https://github.com/thitinan147/screen-draw) commit `9091bc7` ซึ่งใช้สัญญา MIT เช่นกัน ข้อความสัญญาของต้นทางอยู่ที่ `marker/LICENSE-screen-draw`
+### เขียนคำอธิบาย MR ให้เลย
+
+```bash
+GITLAB_HOST=<โฮสต์ GitLab> python3 upload.py --md <group/project> <โฟลเดอร์>
+```
+
+คำสั่งนี้อัปโหลดภาพทุกภาพใน `<โฟลเดอร์>/out` แล้วเขียนไฟล์ `<โฟลเดอร์>/mr.md` จาก `mr-template.md` โดยส่วน Before / after จะมีหัวข้อและภาพครบทุก shot และมีบรรทัด `N. ก่อน: ... หลัง: ...` ครบทุกเลขกรอบ ถ้า mark มี `note` จะใช้ข้อความนั้นแทน ถ้าอัปโหลดภาพไหนไม่ผ่าน จะไม่เขียนไฟล์
