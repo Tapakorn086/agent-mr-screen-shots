@@ -41,7 +41,9 @@ def side(folder, shot, name, boxes, tmp):
     args = [f"{b['label']},{b['x']},{b['y']},{b['width']},{b['height']}" for b in marks]
     marked = Path(tmp) / f"{key}.png"
     subprocess.run([MARK, folder / f"{key}.png", marked, str(SCALE), *args], check=True)
-    return Image.open(marked).convert("RGB").crop([int(v * SCALE) for v in crop])
+    image = Image.open(marked).convert("RGB")
+    left, top, right, bottom = [int(v * SCALE) for v in crop]
+    return image.crop((left, top, min(right, image.width), min(bottom, image.height)))
 
 
 def compose(folder, shot, boxes, tmp):

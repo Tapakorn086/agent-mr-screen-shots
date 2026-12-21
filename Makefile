@@ -16,4 +16,5 @@ compose:
 
 test: ## unit tests, then the demo from start to end
 	python3 -m unittest -q test_compose
+	node --test
 	$(MAKE) shots DIR=example/demo

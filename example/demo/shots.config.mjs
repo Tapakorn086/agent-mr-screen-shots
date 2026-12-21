@@ -8,6 +8,14 @@ export default {
       open: ({ page, url }) => page.goto(url),
       marks: { main: ["#pick"], branch: ["#pick", "#note"] },
     },
+    {
+      name: "3-api",
+      title: "GET /api/vehicles/12",
+      json: ({ side }) =>
+        side === "main"
+          ? { id: 12, plate: "กข 1234", status: "repair", mileageKm: 120500 }
+          : { id: 12, plate: "กข 1234", status: "done", doneAt: "2026-12-20", mileageKm: 120500, engineHours: 3400 },
+    },
     { name: "2-new-screen", sides: ["branch"], open: ({ page, url }) => page.goto(url), crop: [80, 130, 1360, 460], mark: false },
   ],
 };

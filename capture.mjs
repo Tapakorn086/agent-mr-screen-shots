@@ -3,6 +3,7 @@ import { chromium } from "@playwright/test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { pageOf, sidesOf as linesBySide } from "./jsondiff.mjs";
 
 const SCALE = 2; // compose.py expects 2x screenshots
 const SETTLE_MS = 700;
@@ -27,6 +28,37 @@ async function takeShot({ page, url, side, shot, folder, viewport }) {
   return boxes;
 }
 
+// A shot with json(): render each side's data as a page with the changed lines boxed, then crop to it.
+async function dataShot({ browser, shot, values, folder, viewport, boxes }) {
+  const sides = Object.keys(values);
+  const lines = linesBySide(values.main ?? values.branch, values.branch ?? values.main);
+  if (sides.length === 2 && !lines.hunks) console.warn(`WARNING ${shot.name}: both sides have the same data`);
+  const context = await browser.newContext({ viewport, deviceScaleFactor: SCALE });
+  let right = 0;
+  let bottom = 0;
+  for (const side of sides) {
+    const page = await context.newPage();
+    const html = pageOf(sides.length === 2 ? lines[side] : linesBySide(values[side], values[side])[side], shot.title ?? shot.name);
+    await page.setContent(html);
+    const doc = await page.locator("#doc").boundingBox();
+    await page.setViewportSize({ width: Math.max(viewport.width, Math.ceil(doc.width)), height: Math.ceil(doc.height) });
+    right = Math.max(right, doc.width);
+    bottom = Math.max(bottom, doc.height);
+    const hunks = await page.locator("[id^=hunk-]").evaluateAll((els) => els.map((el) => `#${el.id}`));
+    const found = [];
+    for (const selector of hunks) {
+      const box = await page.locator(selector).boundingBox();
+      found.push({ ...box, label: selector.slice("#hunk-".length) });
+    }
+    boxes[`${shot.name}-${side}`] = found;
+    await page.screenshot({ path: join(folder, `${shot.name}-${side}.png`), fullPage: true });
+    await page.close();
+    console.log("captured", `${shot.name}-${side}`);
+  }
+  await context.close();
+  shot.crop ??= [0, 0, Math.ceil(right), Math.ceil(bottom)];
+}
+
 const readJson = (path, fallback) => (existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : fallback);
 const sidesOf = (shot, config) => shot.sides ?? Object.keys(config.urls);
 
@@ -43,6 +75,7 @@ async function main() {
   const boxesPath = join(folder, "boxes.json");
   const boxes = readJson(boxesPath, {});
   const failures = [];
+  const data = {};
   const browser = await chromium.launch();
   try {
     for (const [side, url] of Object.entries(config.urls)) {
@@ -53,6 +86,16 @@ async function main() {
       await config.setup?.({ context, side, url });
       for (const shot of shots) {
         const key = `${shot.name}-${side}`;
+        if (shot.json) {
+          try {
+            (data[shot.name] ??= {})[side] = await shot.json({ request: context.request, url, side });
+            console.log("fetched", key);
+          } catch (error) {
+            failures.push(key);
+            console.error(`FAILED ${key}: ${error.message}`);
+          }
+          continue;
+        }
         const page = await context.newPage();
         try {
           boxes[key] = await takeShot({ page, url, side, shot, folder, viewport });
@@ -65,6 +108,10 @@ async function main() {
         await page.close();
       }
       await context.close();
+    }
+    for (const shot of config.shots.filter((s) => s.json && data[s.name])) {
+      if (failures.some((key) => key.startsWith(`${shot.name}-`))) continue;
+      await dataShot({ browser, shot, values: data[shot.name], folder, viewport, boxes });
     }
   } finally {
     await browser.close();
