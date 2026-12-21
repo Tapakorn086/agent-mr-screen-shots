@@ -2,7 +2,7 @@ import unittest
 
 from PIL import Image
 
-from compose import diff_regions, draw_marks, inside_any, without_overlap
+from compose import with_notes, notes_of, diff_regions, draw_marks, inside_any, without_overlap
 
 
 def box(y, height):
@@ -40,6 +40,21 @@ class DiffRegions(unittest.TestCase):
         region = {"x": 10, "y": 10, "width": 20, "height": 10}
         self.assertTrue(inside_any(region, [{"x": 8, "y": 8, "width": 30, "height": 20}]))
         self.assertFalse(inside_any(region, [{"x": 100, "y": 100, "width": 30, "height": 20}]))
+
+
+class Notes(unittest.TestCase):
+    def test_notes_come_once_per_label_in_order(self):
+        shot = {"name": "a", "sides": ["main", "branch"]}
+        boxes = {"a-main": [{"label": "2", "note": "สอง"}], "a-branch": [{"label": "1", "note": "หนึ่ง"}, {"label": "2", "note": "สอง"}, {"label": "3"}]}
+        self.assertEqual(notes_of(shot, boxes), [("1", "หนึ่ง"), ("2", "สอง")])
+
+    def test_a_long_note_wraps_and_makes_the_image_taller(self):
+        canvas = Image.new("RGB", (600, 100), "white")
+        one = with_notes(canvas, [("1", "สั้น")])
+        long = with_notes(canvas, [("1", "ยาวมาก" * 40)])
+        self.assertGreater(one.height, 100)
+        self.assertGreater(long.height, one.height)
+        self.assertIs(with_notes(canvas, []), canvas)
 
 
 class DrawMarks(unittest.TestCase):

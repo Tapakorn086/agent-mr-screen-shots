@@ -6,7 +6,13 @@ export default {
     {
       name: "1-button",
       open: ({ page, url }) => page.goto(url),
-      marks: { main: ["#pick"], branch: ["#pick", "#note"] },
+      marks: {
+        main: ["#pick"],
+        branch: [
+          { sel: "#pick", note: "ก่อน: ปุ่มชื่อ เลือกจากคลัง หลัง: เปลี่ยนชื่อเป็น เบิกอะไหล่" },
+          { sel: "#note", note: "ก่อน: ไม่มี หลัง: เพิ่มข้อความบอกว่าเลือกได้เฉพาะอะไหล่ที่มีของในคลัง" },
+        ],
+      },
     },
     { name: "4-auto", open: ({ page, url }) => page.goto(url), marks: "auto" },
     {

@@ -23,11 +23,13 @@ async function freeze(context, options) {
   });
 }
 
-async function boxOf(page, selector, index) {
+// A mark is a selector, or { sel, note } to write the note under the image.
+async function boxOf(page, mark, index) {
+  const selector = typeof mark === "string" ? mark : mark.sel;
   const target = page.locator(selector).first();
   await target.waitFor({ state: "visible" });
   const box = await target.boundingBox();
-  return { ...box, label: String(index + 1) };
+  return { ...box, label: String(index + 1), ...(mark.note ? { note: mark.note } : {}) };
 }
 
 // viewport: [{ name, width, height }, ...] gives one shot per size, named <shot>-<size>.

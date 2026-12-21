@@ -19,6 +19,59 @@ BOLD_FONTS = [  # first one found wins: macOS, then Debian/Ubuntu (the Playwrigh
 ]
 
 
+THAI_FONTS = [
+    ("/System/Library/Fonts/Supplemental/Thonburi.ttc", 0),
+    ("/System/Library/Fonts/Supplemental/Tahoma.ttf", 0),
+    ("/usr/share/fonts/truetype/tlwg/Loma.ttf", 0),
+    ("/usr/share/fonts/opentype/tlwg/Loma.otf", 0),
+    ("/usr/share/fonts/truetype/noto/NotoSansThai-Regular.ttf", 0),
+]
+
+
+def font_from(candidates, size):
+    for path, index in candidates:
+        if Path(path).exists():
+            return ImageFont.truetype(path, size, index=index)
+    return ImageFont.load_default(size)
+
+
+def wrapped(draw, text, font, width):
+    """Break text into lines that fit width; Thai has no spaces, so break by character when needed."""
+    lines, line = [], ""
+    for char in text:
+        if draw.textlength(line + char, font=font) > width and line:
+            cut = line.rfind(" ")
+            lines.append(line[:cut] if cut > 0 else line)
+            line = (line[cut + 1:] if cut > 0 else "") + char
+        else:
+            line += char
+    return lines + [line] if line else lines
+
+
+def notes_of(shot, boxes):
+    notes = {}
+    for side in shot["sides"]:
+        for box in boxes.get(f"{shot['name']}-{side}", []):
+            if box.get("note"):
+                notes.setdefault(box["label"], box["note"])
+    return sorted(notes.items(), key=lambda item: int(item[0]) if item[0].isdigit() else 0)
+
+
+def with_notes(canvas, notes):
+    """Add 'N. note' lines under the image, one per numbered box that has a note."""
+    if not notes:
+        return canvas
+    font, pad, leading = font_from(THAI_FONTS, 40), 40, 58
+    draw = ImageDraw.Draw(canvas)
+    lines = [line for label, note in notes for line in wrapped(draw, f"{label}. {note}", font, canvas.width - 2 * pad)]
+    out = Image.new("RGB", (canvas.width, canvas.height + pad * 2 + leading * len(lines)), "white")
+    out.paste(canvas, (0, 0))
+    draw = ImageDraw.Draw(out)
+    for i, line in enumerate(lines):
+        draw.text((pad, canvas.height + pad + i * leading), line, font=font, fill="#1d2939")
+    return out
+
+
 def bold_font(size):
     for path, index in BOLD_FONTS:
         if Path(path).exists():
@@ -162,6 +215,7 @@ def compose(folder, shot, boxes):
         canvas.paste("white", (x, BAR, x + image.width, BAR + height))
         canvas.paste(image, (x, BAR))
         x += image.width + GAP
+    canvas = with_notes(canvas, notes_of(shot, boxes))
     canvas = canvas.resize((int(canvas.width * OUTPUT_RATIO), int(canvas.height * OUTPUT_RATIO)), Image.LANCZOS)
     out = folder / "out" / f"{shot['name']}.png"
     out.parent.mkdir(exist_ok=True)
