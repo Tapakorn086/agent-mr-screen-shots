@@ -26,7 +26,7 @@
 
 ## สิ่งที่ต้องมี
 
-ใช้ได้บน macOS และ Linux (รวมถึงใน GitLab CI ดู `.gitlab-ci.example.yml`)
+ใช้ได้บน macOS และ Linux (รวมถึงใน GitLab CI ดู `.gitlab-ci.example.yml` ใน image ของ Playwright ต้องติดตั้ง `make` และ `python3-pil` เพิ่ม)
 
 - Node 20 ขึ้นไป และ pnpm
 - Python 3 ที่มี Pillow (`pip install pillow`)

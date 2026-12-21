@@ -1,3 +1,4 @@
+# Checked with podman on 2026-12-21: make test passes in this image.
 # Copy into your project's .gitlab-ci.yml. The Playwright image has Chromium, Python 3 and Thai fonts.
 # Both sides of the MR must be reachable from the job: set MAIN_URL and BRANCH_URL to review apps and read them in shots.config.mjs.
 mr-screenshots:
@@ -5,9 +6,9 @@ mr-screenshots:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
   script:
-    - apt-get update -qq && apt-get install -y -qq python3-pil
+    - apt-get update -qq && apt-get install -y -qq python3-pil make
     - git clone --depth 1 https://github.com/Tapakorn086/agent-mr-screen-shots.git /tmp/mrs
-    - cd /tmp/mrs && pnpm install --frozen-lockfile
+    - cd /tmp/mrs && npm install --no-audit --no-fund  # the image has no pnpm; its Chromium is already installed
     - make shots DIR="$CI_PROJECT_DIR/mr-screens"
   artifacts:
     paths:
