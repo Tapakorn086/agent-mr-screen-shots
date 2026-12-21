@@ -7,6 +7,21 @@ import { pageOf, sidesOf as linesBySide } from "./jsondiff.mjs";
 
 const SCALE = 2; // compose.py expects 2x screenshots
 const SETTLE_MS = 700;
+const FROZEN_AT = "2026-01-01T09:00:00+07:00";
+
+// Same clock, no motion and the same "random" numbers on both sides, so only the work itself differs.
+async function freeze(context, options) {
+  if (options === false) return;
+  await context.clock.setFixedTime(new Date(options?.time ?? FROZEN_AT));
+  await context.addInitScript(() => {
+    let seed = 20260101;
+    Math.random = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+    const css = "*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important;scroll-behavior:auto!important}";
+    const add = () => document.head?.append(Object.assign(document.createElement("style"), { textContent: css }));
+    if (document.head) add();
+    else document.addEventListener("DOMContentLoaded", add);
+  });
+}
 
 async function boxOf(page, selector, index) {
   const target = page.locator(selector).first();
@@ -83,6 +98,7 @@ async function main() {
       if (!shots.length) continue;
       const context = await browser.newContext({ viewport, deviceScaleFactor: SCALE, locale: "th-TH", timezoneId: "Asia/Bangkok" });
       context.setDefaultTimeout(10_000);
+      await freeze(context, config.freeze);
       await config.setup?.({ context, side, url });
       for (const shot of shots) {
         const key = `${shot.name}-${side}`;
