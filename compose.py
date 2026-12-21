@@ -206,10 +206,12 @@ def compose(folder, shot, boxes):
     height = max(i.height for i in images)
     canvas = Image.new("RGB", (sum(i.width for i in images) + GAP * (len(images) - 1), height + BAR), "#d0d5dd")
     draw = ImageDraw.Draw(canvas)
-    font = bold_font(44)
+    font = font_from([("/System/Library/Fonts/Supplemental/Thonburi.ttc", 1), *THAI_FONTS], 44) if shot.get("step") else bold_font(44)
     x = 0
     for name, image in zip(shot["sides"], images):
         title, color = BARS[name]
+        if shot.get("step"):
+            title = f"{title}  ·  {shot['name'].rsplit('-', 1)[1]}. {shot['step']}"
         draw.rectangle((x, 0, x + image.width, BAR), fill=color)
         draw.text((x + 30, 20), title, font=font, fill="white")
         canvas.paste("white", (x, BAR, x + image.width, BAR + height))
@@ -221,6 +223,22 @@ def compose(folder, shot, boxes):
     out.parent.mkdir(exist_ok=True)
     canvas.save(out, optimize=True)
     print(out, canvas.size)
+    return out
+
+
+def flow_gif(folder, name, frames, ms=1600):
+    """Join the step images of a flow into one GIF, padded to the largest frame."""
+    images = [Image.open(frame).convert("RGB") for frame in frames]
+    size = (max(i.width for i in images), max(i.height for i in images))
+    padded = []
+    for image in images:
+        frame = Image.new("RGB", size, "white")
+        frame.paste(image, (0, 0))
+        padded.append(frame.quantize(colors=256, method=Image.Quantize.MEDIANCUT))
+    out = folder / "out" / f"{name}.gif"
+    padded[0].save(out, save_all=True, append_images=padded[1:], duration=ms, loop=0, optimize=True)
+    print(out, size)
+    return out
 
 
 def main():
@@ -232,8 +250,13 @@ def main():
     if len(sys.argv) == 3:
         asked = sys.argv[2].split(",")
         shots = [shot for shot in shots if shot["name"] in asked or shot["name"].rsplit("-", 1)[0] in asked]
+    flows = {}
     for shot in shots:
-        compose(folder, shot, boxes)
+        out = compose(folder, shot, boxes)
+        if shot.get("flow"):
+            flows.setdefault(shot["flow"], []).append(out)
+    for name, frames in flows.items():
+        flow_gif(folder, name, frames)
 
 
 if __name__ == "__main__":

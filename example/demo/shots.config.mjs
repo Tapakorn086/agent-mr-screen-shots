@@ -14,6 +14,15 @@ export default {
         ],
       },
     },
+    {
+      name: "5-flow",
+      open: ({ page, url }) => page.goto(url),
+      steps: [
+        { name: "เปิดหน้า", run: () => {}, marks: { main: ["#pick"], branch: ["#pick", "#note"] } },
+        { name: "กดปุ่ม", run: ({ page }) => page.click("#pick"), marks: { main: ["#done"], branch: ["#note", "#done"] } },
+      ],
+      crop: [80, 130, 1360, 460],
+    },
     { name: "4-auto", open: ({ page, url }) => page.goto(url), marks: "auto" },
     {
       name: "3-api",

@@ -2,7 +2,7 @@ import unittest
 
 from PIL import Image
 
-from compose import with_notes, notes_of, diff_regions, draw_marks, inside_any, without_overlap
+from compose import flow_gif, with_notes, notes_of, diff_regions, draw_marks, inside_any, without_overlap
 
 
 def box(y, height):
@@ -55,6 +55,21 @@ class Notes(unittest.TestCase):
         self.assertGreater(one.height, 100)
         self.assertGreater(long.height, one.height)
         self.assertIs(with_notes(canvas, []), canvas)
+
+
+class FlowGif(unittest.TestCase):
+    def test_frames_of_different_sizes_become_one_looping_gif(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "out").mkdir()
+            frames = []
+            for i, size in enumerate([(100, 50), (120, 40)]):
+                frames.append(folder / f"f{i}.png")
+                Image.new("RGB", size, "red").save(frames[-1])
+            with Image.open(flow_gif(folder, "flow", frames)) as gif:
+                self.assertEqual((gif.size, gif.n_frames), ((120, 50), 2))
 
 
 class DrawMarks(unittest.TestCase):

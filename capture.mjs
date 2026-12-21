@@ -86,6 +86,26 @@ async function dataShot({ browser, shot, values, folder, viewport, boxes }) {
   shot.crop ??= [0, 0, Math.ceil(right), Math.ceil(bottom)];
 }
 
+// A shot with steps: open once, then run each step on the same page and shoot it as <shot>-<n>.
+async function flowShot({ page, url, side, shot, folder, viewport, boxes }) {
+  await page.setViewportSize({ ...viewport, height: shot.height ?? viewport.height });
+  await shot.open?.({ page, url, side });
+  for (const [index, step] of shot.steps.entries()) {
+    const key = `${shot.name}-${index + 1}-${side}`;
+    await step.run({ page, url, side });
+    await page.mouse.move(viewport.width / 2, 1);
+    await page.waitForTimeout(SETTLE_MS);
+    const found = [];
+    for (const [n, mark] of (step.marks?.[side] ?? []).entries()) found.push(await boxOf(page, mark, n));
+    await page.screenshot({ path: join(folder, `${key}.png`) });
+    boxes[key] = found;
+    console.log("captured", key);
+  }
+}
+
+const stepsOf = (shot, sides) =>
+  shot.steps.map((step, index) => ({ name: `${shot.name}-${index + 1}`, sides, crop: step.crop ?? shot.crop, mark: shot.mark, width: (shot.viewport ?? { width: 1440 }).width, flow: shot.name, step: step.name }));
+
 const readJson = (path, fallback) => (existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : fallback);
 const sidesOf = (shot, config) => shot.sides ?? Object.keys(config.urls);
 
@@ -129,7 +149,8 @@ async function main() {
         }
         const page = await context.newPage();
         try {
-          boxes[key] = await takeShot({ page, url, side, shot, folder, viewport });
+          if (shot.steps) await flowShot({ page, url, side, shot, folder, viewport: shot.viewport ?? viewport, boxes });
+          else boxes[key] = await takeShot({ page, url, side, shot, folder, viewport });
           console.log("captured", key);
         } catch (error) {
           failures.push(key);
@@ -148,7 +169,7 @@ async function main() {
     await browser.close();
   }
   writeFileSync(boxesPath, `${JSON.stringify(boxes, null, 1)}\n`);
-  const plan = config.shots.map((shot) => ({ name: shot.name, sides: sidesOf(shot, config), crop: shot.crop, mark: shot.mark, width: (shot.viewport ?? viewport).width, auto: shot.marks === "auto" || undefined, data: Boolean(shot.json) || undefined }));
+  const plan = config.shots.flatMap((shot) => shot.steps ? stepsOf(shot, sidesOf(shot, config)) : ({ name: shot.name, sides: sidesOf(shot, config), crop: shot.crop, mark: shot.mark, width: (shot.viewport ?? viewport).width, auto: shot.marks === "auto" || undefined, data: Boolean(shot.json) || undefined }));
   writeFileSync(join(folder, "shots.json"), `${JSON.stringify(plan, null, 1)}\n`);
   if (failures.length) process.exitCode = 1;
 }
