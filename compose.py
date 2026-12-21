@@ -139,7 +139,9 @@ def side(folder, shot, name, boxes):
     if not crop:
         if not marks:
             sys.exit(f"{key}: add boxes or a crop")
-        crop = [PAGE_LEFT, PAGE_TOP, PAGE_RIGHT, max(b["y"] + b["height"] for b in marks) + 36]
+        bottom = max(b["y"] + b["height"] for b in marks) + 36
+        width = shot.get("width", 1440)
+        crop = [PAGE_LEFT, PAGE_TOP, PAGE_RIGHT, bottom] if width >= 1280 else [0, 0, width, bottom]  # small screens: no side menu to cut
     image = draw_marks(Image.open(folder / f"{key}.png"), marks)
     left, top, right, bottom = [int(v * SCALE) for v in crop]
     return image.crop((left, top, min(right, image.width), min(bottom, image.height)))
@@ -174,7 +176,8 @@ def main():
     boxes = json.loads((folder / "boxes.json").read_text())
     shots = json.loads((folder / "shots.json").read_text())
     if len(sys.argv) == 3:
-        shots = [shot for shot in shots if shot["name"] in sys.argv[2].split(",")]
+        asked = sys.argv[2].split(",")
+        shots = [shot for shot in shots if shot["name"] in asked or shot["name"].rsplit("-", 1)[0] in asked]
     for shot in shots:
         compose(folder, shot, boxes)
 

@@ -30,7 +30,17 @@ async function boxOf(page, selector, index) {
   return { ...box, label: String(index + 1) };
 }
 
-async function takeShot({ page, url, side, shot, folder, viewport }) {
+// viewport: [{ name, width, height }, ...] gives one shot per size, named <shot>-<size>.
+function perViewport(config) {
+  if (!Array.isArray(config.viewport)) return { viewport: config.viewport ?? { width: 1440, height: 1000 }, shots: config.shots };
+  const shots = config.shots.flatMap((shot) =>
+    config.viewport.map(({ name, ...size }) => ({ ...shot, name: `${shot.name}-${name}`, base: shot.name, viewport: size })),
+  );
+  return { viewport: config.viewport[0], shots };
+}
+
+async function takeShot({ page, url, side, shot, folder, viewport: fallback }) {
+  const viewport = shot.viewport ?? fallback;
   await page.setViewportSize({ ...viewport, height: shot.height ?? viewport.height });
   await shot.open({ page, url, side });
   await page.mouse.move(viewport.width / 2, 1);
@@ -82,9 +92,12 @@ async function main() {
   if (!dir) throw new Error("usage: node capture.mjs <folder with shots.config.mjs> [name,name]");
   const folder = resolve(dir);
   const { default: config } = await import(pathToFileURL(join(folder, "shots.config.mjs")).href);
-  const viewport = config.viewport ?? { width: 1440, height: 1000 };
-  const wanted = only ? only.split(",") : config.shots.map((shot) => shot.name);
-  const unknown = wanted.filter((name) => !config.shots.some((shot) => shot.name === name));
+  const expanded = perViewport(config);
+  const { viewport } = expanded;
+  config.shots = expanded.shots;
+  const asked = only ? only.split(",") : null;
+  const wanted = config.shots.filter((shot) => !asked || asked.includes(shot.name) || asked.includes(shot.base)).map((shot) => shot.name);
+  const unknown = (asked ?? []).filter((name) => !config.shots.some((shot) => shot.name === name || shot.base === name));
   if (unknown.length) throw new Error(`no such shot: ${unknown.join(", ")}`);
 
   const boxesPath = join(folder, "boxes.json");
@@ -133,7 +146,7 @@ async function main() {
     await browser.close();
   }
   writeFileSync(boxesPath, `${JSON.stringify(boxes, null, 1)}\n`);
-  const plan = config.shots.map((shot) => ({ name: shot.name, sides: sidesOf(shot, config), crop: shot.crop, mark: shot.mark, auto: shot.marks === "auto" || undefined, data: Boolean(shot.json) || undefined }));
+  const plan = config.shots.map((shot) => ({ name: shot.name, sides: sidesOf(shot, config), crop: shot.crop, mark: shot.mark, width: (shot.viewport ?? viewport).width, auto: shot.marks === "auto" || undefined, data: Boolean(shot.json) || undefined }));
   writeFileSync(join(folder, "shots.json"), `${JSON.stringify(plan, null, 1)}\n`);
   if (failures.length) process.exitCode = 1;
 }
