@@ -49,6 +49,8 @@ make test
 2. เปิดระบบทั้งสองฝั่งในเครื่อง ให้ตรงกับ `urls`
 3. รัน `make shots DIR=<โฟลเดอร์>` ภาพที่ได้อยู่ใน `<โฟลเดอร์>/out`
 
+ไม่อยากเขียน config เองตั้งแต่ต้น: `make draft DIR=<โฟลเดอร์> REPO=<repo ของ FE>` อ่าน `git diff main...HEAD` ของ repo นั้น หาไฟล์ `app/**/page.*` ของ Next.js ที่เปลี่ยน แล้วเขียน `shots.config.mjs` ร่างให้ หน้าใหม่ได้ `sides: ["branch"]` และใช้ `data-testid` ที่เพิ่มใน diff เป็น marks (ไม่มีก็ใช้ `"auto"`) ส่วนที่ต้องเช็กเองมี `TODO` กำกับ เช่น id ใน route ถ้ามี config อยู่แล้วจะเขียนเป็น `shots.draft.mjs` แทน
+
 ทำใหม่เฉพาะบางภาพ: `make shots DIR=<โฟลเดอร์> ONLY=1-button,2-new-screen`
 
 ## shots.config.mjs
