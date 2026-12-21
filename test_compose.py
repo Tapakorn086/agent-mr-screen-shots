@@ -2,7 +2,7 @@ import unittest
 
 from PIL import Image
 
-from compose import draw_marks, without_overlap
+from compose import diff_regions, draw_marks, inside_any, without_overlap
 
 
 def box(y, height):
@@ -19,6 +19,27 @@ class WithoutOverlap(unittest.TestCase):
         overlapping = [box(100, 300), box(250, 50)]
         without_overlap(overlapping)
         self.assertEqual(overlapping[0]["height"], 300)
+
+
+def page(*rects):
+    image = Image.new("RGB", (400, 300), "white")
+    for rect in rects:
+        image.paste("black", rect)
+    return image
+
+
+class DiffRegions(unittest.TestCase):
+    def test_each_separate_change_is_one_region_in_css_px(self):
+        regions = diff_regions(page(), page((20, 20, 60, 40), (200, 200, 260, 240)), scale=2)
+        self.assertEqual(regions, [{"x": 10, "y": 10, "width": 20, "height": 10}, {"x": 100, "y": 100, "width": 30, "height": 20}])
+
+    def test_equal_pages_and_tiny_specks_give_nothing(self):
+        self.assertEqual(diff_regions(page(), page((50, 50, 53, 53)), scale=2), [])
+
+    def test_a_region_inside_a_box_counts_as_marked(self):
+        region = {"x": 10, "y": 10, "width": 20, "height": 10}
+        self.assertTrue(inside_any(region, [{"x": 8, "y": 8, "width": 30, "height": 20}]))
+        self.assertFalse(inside_any(region, [{"x": 100, "y": 100, "width": 30, "height": 20}]))
 
 
 class DrawMarks(unittest.TestCase):

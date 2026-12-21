@@ -1,7 +1,7 @@
 # MRS-04: หาจุดที่ต่างกันของภาพสองฝั่งและเตือนจุดที่ไม่มีกรอบ
 
 > Source of Truth ของงาน `MRS-04` ใน repo mr-screenshots (ยังไม่มีบน FLO) อ่านทั้งไฟล์ก่อนเริ่มงาน
-> Scope: mr-screenshots · Skills: ไม่มี · depends_on: MRS-05
+> Scope: mr-screenshots · Skills: ไม่มี · depends_on: MRS-05, MRS-09
 
 ## Sources
 | ที่มา | ค่า |
@@ -48,7 +48,7 @@
 |---|---|---|
 | `compose.py` | modify | ฟังก์ชัน `diff_regions` |
 | `test_compose.py` | modify |  |
-| `marker/main.swift` | modify | รองรับกรอบเส้นประ |
+| `capture.mjs` | modify | ส่ง `auto` และ `data` ใน shots.json |
 
 **Schema / Migration:** ไม่มี
 

@@ -8,6 +8,7 @@ export default {
       open: ({ page, url }) => page.goto(url),
       marks: { main: ["#pick"], branch: ["#pick", "#note"] },
     },
+    { name: "4-auto", open: ({ page, url }) => page.goto(url), marks: "auto" },
     {
       name: "3-api",
       title: "GET /api/vehicles/12",

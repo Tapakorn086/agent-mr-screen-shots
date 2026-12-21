@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFont
 
 SCALE = 2  # device pixel ratio of the screenshots
 PAGE_LEFT, PAGE_TOP, PAGE_RIGHT = 86, 130, 1438  # default crop: page content without the side menu and header
@@ -67,6 +67,71 @@ def without_overlap(boxes):
     return boxes
 
 
+CELL = 8  # CSS px; differences closer than this join into one region
+MIN_SIDE = 4  # CSS px; smaller differences are anti-aliasing
+
+
+def diff_regions(before, after, scale=SCALE):
+    """Boxes (CSS px) around the places where two screenshots differ, top to bottom."""
+    width, height = min(before.width, after.width), min(before.height, after.height)
+    crop = (0, 0, width, height)
+    mask = ImageChops.difference(before.convert("RGB").crop(crop), after.convert("RGB").crop(crop)).convert("L").point(lambda v: 255 if v > 24 else 0)
+    cell = CELL * scale
+    cols, rows = -(-width // cell), -(-height // cell)
+    grid = mask.resize((cols, rows), Image.BOX)
+    hot = {(x, y) for y in range(rows) for x in range(cols) if grid.getpixel((x, y)) > 0}
+    regions = []
+    while hot:
+        stack, cells = [hot.pop()], []
+        while stack:
+            x, y = stack.pop()
+            cells.append((x, y))
+            for nx in (x - 1, x, x + 1):
+                for ny in (y - 1, y, y + 1):
+                    if (nx, ny) in hot:
+                        hot.remove((nx, ny))
+                        stack.append((nx, ny))
+        xs, ys = [c[0] for c in cells], [c[1] for c in cells]
+        box = mask.crop((min(xs) * cell, min(ys) * cell, (max(xs) + 1) * cell, (max(ys) + 1) * cell)).getbbox()
+        if not box:
+            continue
+        left, top = min(xs) * cell + box[0], min(ys) * cell + box[1]
+        w, h = (box[2] - box[0]) / scale, (box[3] - box[1]) / scale
+        if w >= MIN_SIDE and h >= MIN_SIDE:
+            regions.append({"x": left / scale, "y": top / scale, "width": w, "height": h})
+    return sorted(regions, key=lambda r: (r["y"], r["x"]))
+
+
+def inside_any(region, marks, slack=12):
+    """A difference that touches a box (within slack CSS px) is already pointed at."""
+    return any(region["x"] < m["x"] + m["width"] + slack and m["x"] - slack < region["x"] + region["width"]
+               and region["y"] < m["y"] + m["height"] + slack and m["y"] - slack < region["y"] + region["height"] for m in marks)
+
+
+def auto_marks(folder, shot, boxes):
+    """Fill boxes from the pixel difference (marks: "auto"), or add dashed boxes where a difference has no box."""
+    if shot.get("mark", True) is False or shot.get("data") or sorted(shot["sides"]) != ["branch", "main"]:
+        return
+    name = shot["name"]
+    before, after = (Image.open(folder / f"{name}-{side}.png") for side in ("main", "branch"))
+    if before.size != after.size:
+        print(f"WARNING {name}: the two screenshots differ in size; compared only where they overlap")
+    regions = diff_regions(before, after)
+    page = min(before.width, after.width) * min(before.height, after.height) / SCALE**2
+    if any(r["width"] * r["height"] > page / 2 for r in regions):
+        print(f"WARNING {name}: more than half the page differs (did the content move?); no boxes added")
+        return
+    if shot.get("auto"):
+        marks = [{**r, "label": str(i)} for i, r in enumerate(regions, 1)]
+        boxes[f"{name}-main"], boxes[f"{name}-branch"] = marks, [dict(m) for m in marks]
+        return
+    marked = boxes.get(f"{name}-branch", []) + boxes.get(f"{name}-main", [])
+    missed = [r for r in regions if not inside_any(r, marked)]
+    if missed:
+        print(f"WARNING {name}: {len(missed)} change(s) without a box; drawn dashed with ?")
+        boxes[f"{name}-branch"] = boxes.get(f"{name}-branch", []) + [{**r, "label": "?", "dashed": True} for r in missed]
+
+
 def side(folder, shot, name, boxes):
     key = f"{shot['name']}-{name}"
     marks = without_overlap(boxes.get(key, [])) if shot.get("mark", True) else []
@@ -81,6 +146,7 @@ def side(folder, shot, name, boxes):
 
 
 def compose(folder, shot, boxes):
+    auto_marks(folder, shot, boxes)
     images = [side(folder, shot, name, boxes) for name in shot["sides"]]
     height = max(i.height for i in images)
     canvas = Image.new("RGB", (sum(i.width for i in images) + GAP * (len(images) - 1), height + BAR), "#d0d5dd")

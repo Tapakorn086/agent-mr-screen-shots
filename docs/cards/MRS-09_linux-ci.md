@@ -1,7 +1,7 @@
 # MRS-09: ใช้บน Linux และใน GitLab CI ได้
 
 > Source of Truth ของงาน `MRS-09` ใน repo mr-screenshots (ยังไม่มีบน FLO) อ่านทั้งไฟล์ก่อนเริ่มงาน
-> Scope: mr-screenshots · Skills: ไม่มี · depends_on: MRS-04
+> Scope: mr-screenshots · Skills: ไม่มี · depends_on: ไม่มี (ทำก่อน MRS-04 เพื่อวาดเส้นประด้วย Pillow)
 
 ## Sources
 | ที่มา | ค่า |

@@ -36,7 +36,7 @@ async function takeShot({ page, url, side, shot, folder, viewport }) {
   await page.mouse.move(viewport.width / 2, 1);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(SETTLE_MS);
-  const selectors = shot.marks?.[side] ?? [];
+  const selectors = shot.marks === "auto" ? [] : (shot.marks?.[side] ?? []);
   const boxes = [];
   for (const [index, selector] of selectors.entries()) boxes.push(await boxOf(page, selector, index));
   await page.screenshot({ path: join(folder, `${shot.name}-${side}.png`) });
@@ -133,7 +133,7 @@ async function main() {
     await browser.close();
   }
   writeFileSync(boxesPath, `${JSON.stringify(boxes, null, 1)}\n`);
-  const plan = config.shots.map((shot) => ({ name: shot.name, sides: sidesOf(shot, config), crop: shot.crop, mark: shot.mark }));
+  const plan = config.shots.map((shot) => ({ name: shot.name, sides: sidesOf(shot, config), crop: shot.crop, mark: shot.mark, auto: shot.marks === "auto" || undefined, data: Boolean(shot.json) || undefined }));
   writeFileSync(join(folder, "shots.json"), `${JSON.stringify(plan, null, 1)}\n`);
   if (failures.length) process.exitCode = 1;
 }
