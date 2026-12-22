@@ -2,7 +2,7 @@ import unittest
 
 from PIL import Image
 
-from compose import flow_gif, with_notes, notes_of, diff_regions, draw_marks, inside_any, without_overlap
+from compose import flow_gif, with_notes, notes_of, diff_regions, draw_marks, inside_any, merged, without_overlap
 
 
 def box(y, height):
@@ -55,6 +55,19 @@ class Notes(unittest.TestCase):
         self.assertGreater(one.height, 100)
         self.assertGreater(long.height, one.height)
         self.assertIs(with_notes(canvas, []), canvas)
+
+
+class Merged(unittest.TestCase):
+    def test_close_hints_become_one_box(self):
+        # pagination: a page-size select and arrow buttons a few px apart gave several stacked "?" boxes
+        regions = [{"x": 1150, "y": 455, "width": 50, "height": 25}, {"x": 1180, "y": 462, "width": 20, "height": 15},
+                   {"x": 1880, "y": 455, "width": 30, "height": 25}, {"x": 1900, "y": 450, "width": 20, "height": 30}]
+        self.assertEqual(merged(regions), [{"x": 1880, "y": 450, "width": 40, "height": 30},
+                                           {"x": 1150, "y": 455, "width": 50, "height": 25}])
+
+    def test_far_hints_stay_apart(self):
+        regions = [{"x": 0, "y": 0, "width": 10, "height": 10}, {"x": 0, "y": 100, "width": 10, "height": 10}]
+        self.assertEqual(len(merged(regions)), 2)
 
 
 class FlowGif(unittest.TestCase):

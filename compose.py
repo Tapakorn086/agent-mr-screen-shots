@@ -161,6 +161,29 @@ def inside_any(region, marks, slack=12):
                and region["y"] < m["y"] + m["height"] + slack and m["y"] - slack < region["y"] + region["height"] for m in marks)
 
 
+HINT_GAP = 32  # CSS px; changes without a box closer than this share one dashed box
+
+
+def merged(regions, gap=HINT_GAP):
+    """Join regions that lie within gap CSS px of each other, so hints do not pile up on one spot."""
+    regions = [dict(r) for r in regions]
+    joined = True
+    while joined:
+        joined = False
+        for i, a in enumerate(regions):
+            for b in regions[i + 1:]:
+                if inside_any(a, [b], slack=gap):
+                    right, bottom = max(a["x"] + a["width"], b["x"] + b["width"]), max(a["y"] + a["height"], b["y"] + b["height"])
+                    a["x"], a["y"] = min(a["x"], b["x"]), min(a["y"], b["y"])
+                    a["width"], a["height"] = right - a["x"], bottom - a["y"]
+                    regions.remove(b)
+                    joined = True
+                    break
+            if joined:
+                break
+    return sorted(regions, key=lambda r: (r["y"], r["x"]))
+
+
 def auto_marks(folder, shot, boxes):
     """Fill boxes from the pixel difference (marks: "auto"), or add dashed boxes where a difference has no box."""
     if shot.get("mark", True) is False or shot.get("data") or sorted(shot["sides"]) != ["branch", "main"]:
@@ -179,7 +202,7 @@ def auto_marks(folder, shot, boxes):
         boxes[f"{name}-main"], boxes[f"{name}-branch"] = marks, [dict(m) for m in marks]
         return
     marked = boxes.get(f"{name}-branch", []) + boxes.get(f"{name}-main", [])
-    missed = [r for r in regions if not inside_any(r, marked)]
+    missed = merged([r for r in regions if not inside_any(r, marked)])
     if missed:
         print(f"WARNING {name}: {len(missed)} change(s) without a box; drawn dashed with ?")
         boxes[f"{name}-branch"] = boxes.get(f"{name}-branch", []) + [{**r, "label": "?", "dashed": True} for r in missed]
